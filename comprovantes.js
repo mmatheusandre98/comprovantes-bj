@@ -37,6 +37,7 @@
     '#cbj_tab td{border-bottom:1px solid #eee;padding:6px 4px;vertical-align:top}' +
     '#cbj_tab td select{max-width:420px}' +
     '#cbj_tab .sec{white-space:nowrap;font-weight:600}' +
+    '.cbj_det{color:#444;font-size:12px;margin-top:4px;white-space:pre-wrap;background:#fff8e1;border-radius:4px;padding:4px 6px}' +
     '.cbj_ok{color:#107c10}.cbj_av{color:#a4262c}.cbj_pu{color:#8a6d00}' +
     '#cbj_foot{padding:10px 14px;border-top:1px solid #eee;display:flex;gap:8px;justify-content:flex-end;align-items:center}' +
     '#cbj_foot span{flex:1;color:#5f6b7a}' +
@@ -176,42 +177,74 @@
     if (!c.length && dig.length >= 10) c = pastasProc.filter(function (f) { return digitos(f.Name).indexOf(dig) >= 0; });
     return c;
   }
-  /* procura a Guia dentro de uma pasta (e subpastas) -> lista de pastas onde ela esta */
-  async function guiaEm(pasta, k, nivel) {
-    var achou = [];
-    var arqs = (await listar(pasta, 'Files')) || [];
-    if (arqs.some(function (a) { return ehGuia(a.Name) && chave(a.Name) === k; })) achou.push(pasta);
-    if (nivel < PROFUNDIDADE) {
-      var subs = (await listar(pasta, 'Folders')) || [];
-      for (var i = 0; i < subs.length; i++) {
-        if (subs[i].Name === 'Forms') continue;
-        achou = achou.concat(await guiaEm(subs[i].ServerRelativeUrl, k, nivel + 1));
-      }
-    }
-    return achou;
+  /* parcela do nome: "...) MM AAAA - R$ 1.234,56 - ..." -> "MMAAAA123456" */
+  function parcela(arq) {
+    var m = /\)\s*-?\s*(\d{2})\s+(\d{4})\s*-\s*R\$\s*([\d.]+,\d{2})/i.exec(arq);
+    return m ? m[1] + m[2] + digitos(m[3]) : '';
   }
+  function parcelaTexto(arq) {
+    var m = /\)\s*-?\s*(\d{2})\s+(\d{4})\s*-\s*R\$\s*([\d.]+,\d{2})/i.exec(arq);
+    return m ? m[1] + '/' + m[2] + ' de R$ ' + m[3] : '';
+  }
+  /* lista todas as Guias dentro de uma pasta (e subpastas) */
+  async function guiasEm(pasta, nivel) {
+    var lista = [];
+    ((await listar(pasta, 'Files')) || []).forEach(function (a) { if (ehGuia(a.Name)) lista.push({ pasta: pasta, nome: a.Name }); });
+    var subs = [];
+    if (nivel < PROFUNDIDADE) {
+      subs = ((await listar(pasta, 'Folders')) || []).filter(function (f) { return f.Name !== 'Forms'; });
+      for (var i = 0; i < subs.length; i++) lista = lista.concat(await guiasEm(subs[i].ServerRelativeUrl, nivel + 1));
+    }
+    return lista;
+  }
+  /* pastas onde da para colocar o comprovante se a Guia nao for achada: a do processo e as subpastas dela */
+  async function pastasPossiveis(proc) {
+    var subs = ((await listar(proc, 'Folders')) || []).filter(function (f) { return f.Name !== 'Forms'; });
+    subs.sort(function (a, b) { return b.Name.localeCompare(a.Name, 'pt-BR'); }); /* 2026 antes de 2025 */
+    return subs.map(function (f) { return f.ServerRelativeUrl; }).concat([proc]);
+  }
+  function unicos(l) { return l.filter(function (p, i) { return l.indexOf(p) === i; }); }
   async function localizar(it) {
-    var k = chave(it.arq.Name);
+    var k = chave(it.arq.Name), parc = parcela(it.arq.Name);
     var procs = pastasDoNumero(it.num);
-    var locais = [];
-    for (var i = 0; i < procs.length && i < 10; i++) locais = locais.concat(await guiaEm(procs[i].ServerRelativeUrl, k, 0));
-    if (!locais.length) { /* plano B: busca do SharePoint pelo nome da Guia */
+    var guias = [];
+    for (var i = 0; i < procs.length && i < 10; i++) guias = guias.concat(await guiasEm(procs[i].ServerRelativeUrl, 0));
+    var exatas = guias.filter(function (g) { return chave(g.nome) === k; });
+    if (!exatas.length && !procs.length) { /* plano B: busca do SharePoint pelo nome da Guia */
       var nomeGuia = it.arq.Name.replace(/\bcomprovante\b/i, 'Guia').replace(/\.pdf$/i, '');
       var achados = await buscar('filename:"' + nomeGuia.replace(/"/g, '') + '"', baseDest);
       achados.forEach(function (p) {
         var nome = p.split('/').pop();
-        if (ehGuia(nome) && chave(nome) === k) locais.push(p.slice(0, p.length - nome.length - 1));
+        if (ehGuia(nome) && chave(nome) === k) exatas.push({ pasta: p.slice(0, p.length - nome.length - 1), nome: nome });
       });
     }
-    locais = locais.filter(function (p, i) { return locais.indexOf(p) === i; });
-    it.cands = locais;
-    it.procs = procs;
-    if (locais.length === 1) { it.escolha = locais[0]; it.status = ''; it.classe = ''; }
-    else if (locais.length > 1) { it.escolha = ''; it.status = 'A Guia está em ' + locais.length + ' pastas, escolha a certa'; it.classe = 'cbj_pu'; }
-    else if (procs.length) {
-      it.escolha = ''; it.cands = procs.map(function (f) { return f.ServerRelativeUrl; });
-      it.status = 'Não achei a Guia, mas achei a pasta do processo. Se quiser, escolha a pasta'; it.classe = 'cbj_pu';
-    } else { it.escolha = ''; it.status = 'Não achei a Guia nem a pasta deste processo'; it.classe = 'cbj_av'; }
+    /* nome um pouco diferente: mesmo processo e mesma parcela (mes/ano e valor) */
+    var parecidas = exatas.length || !parc ? [] : guias.filter(function (g) { return parcela(g.nome) === parc; });
+    it.procs = procs; it.guiaParecida = ''; it.detalhe = '';
+    var locais;
+    if (exatas.length) {
+      locais = unicos(exatas.map(function (g) { return g.pasta; }));
+      it.cands = locais;
+      if (locais.length === 1) { it.escolha = locais[0]; it.status = ''; it.classe = ''; }
+      else { it.escolha = ''; it.status = 'A Guia com esse nome está em ' + locais.length + ' pastas. Escolha a certa na lista.'; it.classe = 'cbj_pu'; }
+    } else if (parecidas.length) {
+      locais = unicos(parecidas.map(function (g) { return g.pasta; }));
+      it.cands = locais;
+      it.guiaParecida = parecidas[0].nome;
+      it.escolha = locais.length === 1 ? locais[0] : '';
+      it.status = 'Não há Guia com o nome exato, mas achei uma Guia da mesma parcela (' + parcelaTexto(it.arq.Name) + ') com o nome um pouco diferente:';
+      it.detalhe = parecidas.map(function (g) { return g.nome; }).join('\n');
+      it.classe = 'cbj_pu';
+    } else if (procs.length) {
+      var opc = [];
+      for (var j = 0; j < procs.length && j < 10; j++) opc = opc.concat(await pastasPossiveis(procs[j].ServerRelativeUrl));
+      it.cands = unicos(opc); it.escolha = '';
+      it.status = 'Achei a pasta do processo, mas a Guia ' + (parc ? 'da parcela ' + parcelaTexto(it.arq.Name) + ' ' : '') + 'não está nela' +
+        (guias.length ? ' (a pasta tem ' + guias.length + (guias.length === 1 ? ' Guia' : ' Guias') + ' de outras parcelas)' : ' (não tem nenhuma Guia lá)') +
+        '. Talvez a Guia ainda não tenha sido salva. Se quiser copiar mesmo assim, escolha a pasta na lista; se não, deixe "não copiar".';
+      if (guias.length) it.detalhe = 'Guias que estão na pasta do processo:\n' + guias.slice(0, 4).map(function (g) { return g.nome; }).join('\n') + (guias.length > 4 ? '\n(e mais ' + (guias.length - 4) + ')' : '');
+      it.classe = 'cbj_pu';
+    } else { it.cands = []; it.escolha = ''; it.status = 'Não achei a Guia nem a pasta deste processo em nenhuma secretaria'; it.classe = 'cbj_av'; }
   }
 
   function desenhar() {
@@ -225,7 +258,7 @@
       tr.insertCell().textContent = it.arq.Name;
       var cs = tr.insertCell(); cs.className = 'sec'; cs.textContent = it.escolha ? secretariaDe(it.escolha) : '';
       var cd = tr.insertCell();
-      if (!it.feito && it.cands && it.cands.length && (it.cands.length > 1 || !it.escolha)) {
+      if (!it.feito && it.cands && it.cands.length && (it.cands.length > 1 || !it.escolha || it.classe === 'cbj_pu')) {
         var s = document.createElement('select');
         s.innerHTML = '<option value="">(não copiar)</option>';
         it.cands.forEach(function (p) { var o = document.createElement('option'); o.value = p; o.textContent = curto(p); s.appendChild(o); });
@@ -237,6 +270,7 @@
       var c = tr.insertCell(); c.className = it.classe;
       if (it.link) { var a = document.createElement('a'); a.href = it.link; a.target = '_blank'; a.textContent = it.status; c.appendChild(a); }
       else c.textContent = it.status || (it.escolha ? 'Pronto para copiar' : '');
+      if (!it.feito && it.detalhe) { var d = document.createElement('div'); d.className = 'cbj_det'; d.textContent = it.detalhe; c.appendChild(d); }
     });
     var prontos = itens.filter(function (x) { return x.escolha && !x.feito; }).length;
     var feitos = itens.filter(function (x) { return x.feito; }).length;
