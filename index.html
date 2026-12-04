@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comprovantes BJ – SharePoint</title>
+<style>
+  :root{--azul:#0b5cad;--azul-esc:#08427d;--azul-cl:#e8f1fb;--txt:#1d2733;--cinza:#5f6b7a;--borda:#d9e3ef}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.6 "Segoe UI",system-ui,Arial,sans-serif;color:var(--txt);background:#f4f7fb}
+  a{color:var(--azul)}
+  .topo{background:linear-gradient(135deg,var(--azul-esc),var(--azul));color:#fff;padding:48px 20px 64px}
+  .topo .in{max-width:900px;margin:0 auto}
+  .topo h1{margin:0 0 8px;font-size:34px;letter-spacing:-.5px}
+  .topo p{margin:0;font-size:18px;opacity:.92;max-width:640px}
+  .wrap{max-width:900px;margin:-36px auto 0;padding:0 20px 40px}
+  .resumo{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:28px}
+  .resumo div{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:16px 18px;box-shadow:0 4px 14px rgba(11,92,173,.08)}
+  .resumo b{display:block;color:var(--azul);font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+  .resumo span{font-size:15px}
+  section{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:26px 28px;margin-bottom:22px;box-shadow:0 4px 14px rgba(11,92,173,.06)}
+  section h2{margin:0 0 4px;font-size:23px;display:flex;align-items:center;gap:12px}
+  section h2 .n{background:var(--azul);color:#fff;border-radius:50%;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;font-size:17px;flex:none}
+  section .quando{color:var(--cinza);margin:0 0 18px 46px}
+  .passo{display:flex;gap:14px;margin:18px 0}
+  .passo .b{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--azul);color:var(--azul);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px;margin-top:1px}
+  .passo .c{flex:1;min-width:0}
+  .passo .c p{margin:0 0 6px}
+  kbd{background:#fff;border:1px solid #b9c6d6;border-bottom-width:3px;border-radius:5px;padding:1px 7px;font:600 14px Consolas,monospace}
+  code{background:var(--azul-cl);color:var(--azul-esc);padding:1px 6px;border-radius:4px;font-size:14px;word-break:break-word}
+  .print{margin:12px 0 4px;border:1px solid var(--borda);border-radius:10px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+  .print img{display:block;width:100%;height:auto}
+  .legenda{font-size:13px;color:var(--cinza);margin:4px 0 0}
+  .botoes{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0 6px}
+  .bm{display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:8px;background:var(--azul);color:#fff!important;text-decoration:none;font-weight:600;font-size:16px;cursor:grab;box-shadow:0 3px 0 var(--azul-esc)}
+  .bm:active{cursor:grabbing}
+  .bm.sp{background:#1a73c9}
+  .navegador{border:1px solid var(--borda);border-radius:10px;overflow:hidden;margin:12px 0 4px;background:#fff;font-size:13px}
+  .navegador .barra{background:#eef2f7;padding:8px 12px;display:flex;gap:8px;align-items:center}
+  .navegador .url{flex:1;background:#fff;border-radius:16px;padding:4px 12px;color:#6b7785}
+  .navegador .fav{background:#f8fafc;border-top:1px solid #e3e9f0;padding:6px 12px;display:flex;gap:14px;align-items:center;color:#445;flex-wrap:wrap}
+  .navegador .fav .novo{background:var(--azul-cl);border:1px dashed var(--azul);color:var(--azul-esc);border-radius:6px;padding:2px 10px;font-weight:600}
+  .navegador .seta{color:var(--azul);font-weight:700}
+  .navegador .tela{height:56px;display:flex;align-items:center;justify-content:center;color:#9aa6b4}
+  .arquivo{display:flex;align-items:center;gap:12px;background:#f8fafc;border:1px solid var(--borda);border-radius:10px;padding:10px 14px;margin:10px 0}
+  .arquivo .ic{width:34px;height:40px;border-radius:4px;background:#1d6f42;color:#fff;font:700 11px Arial;display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px;flex:none}
+  .excel{overflow:auto;border:1px solid var(--borda);border-radius:10px;margin:10px 0}
+  .excel table{border-collapse:collapse;font:13px Calibri,"Segoe UI",Arial;white-space:nowrap;width:100%}
+  .excel th{background:var(--azul);color:#fff;text-align:left;padding:5px 10px;font-weight:700}
+  .excel td{border-bottom:1px solid #edf1f5;padding:4px 10px}
+  .excel td.v{text-align:right}
+  .excel tr.tot td{font-weight:700;background:#f4f7fb}
+  .msgs{display:grid;gap:8px;margin:10px 0}
+  .msg{border-radius:8px;padding:9px 14px;font-size:15px}
+  .msg{background:#f4f7fb}.ok{background:#eaf6ec;color:#0f6b1f}.av{background:#fdecee;color:#9b1c28}.pe{background:#fff6e0;color:#7a5600}
+  .dica{background:var(--azul-cl);border-left:4px solid var(--azul);border-radius:6px;padding:12px 16px;margin:14px 0;font-size:15px}
+  .seguro{background:#fdecee;border-left:4px solid #c50f1f;border-radius:6px;padding:12px 16px;font-size:15px}
+  details{border:1px solid var(--borda);border-radius:8px;padding:10px 14px;margin:8px 0;background:#fff}
+  details summary{cursor:pointer;font-weight:600}
+  details p{margin:8px 0 2px}
+  footer{max-width:900px;margin:0 auto;padding:10px 20px 30px;display:flex;justify-content:flex-end}
+  footer div{text-align:right;font-size:13px;color:var(--cinza);line-height:1.4}
+  footer b{color:var(--azul-esc)}
+  @media (max-width:700px){.resumo{grid-template-columns:1fr}section{padding:20px 18px}section .quando{margin-left:0}.topo h1{font-size:28px}}
+</style>
+<body>
+
+<div class="topo"><div class="in">
+  <h1>Comprovantes BJ</h1>
+  <p>Copie os comprovantes de pagamento para a mesma pasta da Guia, em qualquer secretaria do SharePoint RP Pag. Você só abre a pasta dos comprovantes.</p>
+</div></div>
+
+<div class="wrap">
+
+  <div class="resumo">
+    <div><b>Parte 1 · uma vez só</b><span>Colocar o botão nos favoritos</span></div>
+    <div><b>Parte 2 · no SharePoint</b><span>Abrir a pasta dos comprovantes e copiar</span></div>
+  </div>
+
+  <section>
+    <h2><span class="n">1</span>Instalar o botão</h2>
+    <p class="quando">Só na primeira vez. Leva 1 minuto. Não instala nenhum programa.</p>
+
+    <div class="passo"><div class="b">a</div><div class="c">
+      <p>Deixe a <b>barra de favoritos</b> aparecendo no navegador (Chrome ou Edge). Aperte ao mesmo tempo:</p>
+      <p><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></p>
+    </div></div>
+
+    <div class="passo"><div class="b">b</div><div class="c">
+      <p><b>Clique, segure e arraste</b> o botão azul abaixo até a barra de favoritos, e solte. <u>Não clique</u> nele aqui nesta página.</p>
+      <div class="botoes">
+        <a class="bm sp" href="#" data-src="comprovantes.js" title="Arraste para a barra de favoritos">📎 Copiar comprovantes</a>
+      </div>
+      <div class="navegador">
+        <div class="barra"><span>←&nbsp; →&nbsp; ⟳</span><span class="url">rioprevidenciarjgovbr.sharepoint.com/sites/RPPag</span></div>
+        <div class="fav"><span>★ Favoritos</span><span class="seta">→</span><span class="novo">📎 Copiar comprovantes</span></div>
+        <div class="tela">(página do site)</div>
+      </div>
+    </div></div>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span>Copiar os comprovantes</h2>
+    <p class="quando">Sempre que chegarem comprovantes novos. As imagens abaixo usam nomes fictícios.</p>
+
+    <div class="passo"><div class="b">a</div><div class="c">
+      <p>Entre no SharePoint <b>RP Pag</b> com seu login e abra a <b>pasta onde estão os comprovantes</b>. A pasta muda a cada vez, então é só clicar nela até ver os arquivos.</p>
+      <p>Com a pasta aberta, clique em <b>📎 Copiar comprovantes</b> na barra de favoritos (destacado em amarelo):</p>
+      <div class="print"><img src="1-pasta.webp" alt="Pasta de comprovantes aberta no SharePoint RP Pag e o botão Copiar comprovantes na barra de favoritos"></div>
+      <p class="legenda">Na pasta ficam a PD, a Guia e o Comprovante de cada parcela. O botão usa só os arquivos <b>Comprovante</b>.</p>
+    </div></div>
+
+    <div class="passo"><div class="b">b</div><div class="c">
+      <p>Abre uma janela azul por cima do SharePoint. Ela já lê a pasta que estava aberta e começa a <b>procurar a Guia</b> de cada comprovante em <b>todas as secretarias</b> de <code>Por Processo Judicial</code>. Não precisa escolher nada, só esperar:</p>
+      <div class="print"><img src="2-procurando.webp" alt="Janela procurando as Guias, comprovante 2 de 6"></div>
+      <p class="legenda">Primeiro ela lê as pastas das secretarias (alguns segundos) e depois procura uma Guia por vez. O andamento aparece embaixo do campo "Pasta de origem".</p>
+      <div class="dica">Como ela encontra: a Guia tem <b>o mesmo nome</b> do comprovante, só trocando a palavra no final.<br>
+        <code>NOME - 0100001-11.2020.5.01.0001 (03 2025 - R$ 45.210,00) 11 2026 - R$ 1.250,00 - <b>Comprovante</b>.pdf</code><br>
+        <code>NOME - 0100001-11.2020.5.01.0001 (03 2025 - R$ 45.210,00) 11 2026 - R$ 1.250,00 - <b>Guia</b>.pdf</code><br>
+        Diferenças de espaço, acento ou traço no nome não atrapalham.</div>
+    </div></div>
+
+    <div class="passo"><div class="b">c</div><div class="c">
+      <p>Quando terminar, aparece <b>"Confira a lista e clique em Copiar"</b>. Para cada comprovante, a janela mostra a <b>secretaria</b> e a <b>pasta onde está a Guia</b>. Confira a lista:</p>
+      <div class="print"><img src="3-lista.webp" alt="Lista com a secretaria e a pasta da Guia de cada comprovante"></div>
+      <div class="msgs">
+        <div class="msg">• <b>Pronto para copiar</b>: achou a Guia. O comprovante vai para a mesma pasta dela.</div>
+        <div class="msg pe">? <b>A Guia está em 2 pastas, escolha a certa</b>: veja o passo d.</div>
+        <div class="msg av">✖ <b>Não achei a Guia nem a pasta deste processo</b>: esse comprovante não será copiado. Confira se a Guia já foi salva no SharePoint.</div>
+        <div class="msg av">✖ <b>O nome não tem "NOME - NÚMERO DO PROCESSO ("</b>: arquivos fora do padrão (como "COMPROVANTES 1.pdf") são ignorados.</div>
+      </div>
+    </div></div>
+
+    <div class="passo"><div class="b">d</div><div class="c">
+      <p>Se a Guia aparecer em <b>mais de uma pasta</b> (ou só a pasta do processo for encontrada, sem a Guia), a linha mostra uma <b>lista para escolher</b>. Clique nela e escolha a pasta certa. Se não souber, deixe <b>(não copiar)</b>:</p>
+      <div class="print"><img src="4-escolher.webp" alt="Lista de escolha da pasta, com a secretaria escolhida"></div>
+      <p class="legenda">Ao escolher, a secretaria aparece na coluna ao lado e o comprovante entra na contagem do botão Copiar.</p>
+    </div></div>
+
+    <div class="passo"><div class="b">e</div><div class="c">
+      <p>Clique no botão azul <b>Copiar N comprovantes</b>, no canto de baixo. Cada linha mostra o resultado:</p>
+      <div class="print"><img src="5-copiado.webp" alt="Resultado: comprovantes copiados e um que já estava na pasta"></div>
+      <div class="msgs">
+        <div class="msg ok">✔ <b>Copiado</b>: o comprovante está ao lado da Guia. Clique na mensagem para abrir a pasta e conferir.</div>
+        <div class="msg pe">↻ <b>Já estava na pasta</b>: já existia um arquivo com esse nome lá. Não foi copiado de novo nem substituído.</div>
+        <div class="msg av">✖ <b>ERRO</b>: os outros continuam normalmente. Clique em Copiar de novo para tentar só os que faltaram.</div>
+      </div>
+      <p>Quando terminar, clique em <b>Fechar</b>. Pode clicar no botão de novo quantas vezes quiser: o que já foi copiado aparece como "Já estava na pasta".</p>
+    </div></div>
+
+    <div class="seguro">🔒 O botão só <b>copia</b>. O comprovante continua na pasta de origem, e ele <b>nunca</b> move, apaga, renomeia, cria pastas ou substitui arquivos.</div>
+  </section>
+
+  <section>
+    <h2><span class="n">?</span>Se algo der errado</h2>
+    <details><summary>Apareceu "Abra o SharePoint RP Pag"</summary>
+      <p>O botão só funciona dentro do SharePoint da Rioprevidência. Abra o RP Pag e clique de novo.</p></details>
+    <details><summary>Apareceu "Não entendi a pasta de origem"</summary>
+      <p>Entre na pasta dos comprovantes (clicando nela no SharePoint) antes de clicar no botão. Links de "Compartilhar" não funcionam: use o endereço da barra do navegador.</p></details>
+    <details><summary>Um comprovante aparece com "O nome não tem NOME - NÚMERO DO PROCESSO"</summary>
+      <p>O nome do arquivo não segue o padrão, então o botão não sabe onde procurar a Guia. Copie esse manualmente ou corrija o nome e leia a pasta de novo.</p></details>
+    <details><summary>Deu ERRO em um comprovante</summary>
+      <p>Os outros continuam normalmente. Clique em Copiar de novo para tentar só os que faltaram. Se continuar, avise o Matheus com a mensagem que apareceu.</p></details>
+  </section>
+
+</div>
+
+<footer><div>Feito por <b>Matheus André dos Santos Mendonça</b><br>ID 51612119</div></footer>
+<script>
+/* Monta os botoes (favoritos) a partir do arquivo comprovantes.js deste site */
+document.querySelectorAll('a.bm[data-src]').forEach(function (a) {
+  a.style.opacity = '.5';
+  a.addEventListener('click', function (e) { e.preventDefault(); alert('Não clique aqui: arraste este botão para a barra de favoritos.'); });
+  fetch(a.dataset.src, { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (c) {
+    c = c.replace(/\/\*[\s\S]*?\*\//g, '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+    a.href = 'javascript:' + encodeURIComponent(c);
+    a.style.opacity = '';
+  });
+});
+</script>
+</body>
+</html>
