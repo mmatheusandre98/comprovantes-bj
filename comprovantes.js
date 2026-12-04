@@ -97,6 +97,10 @@
 
   /* ---------- API do SharePoint (usa o login que ja esta aberto) ---------- */
   function q(p) { return encodeURIComponent(p.replace(/'/g, "''")); }
+  /* o caminho vai como parametro (@p) no fim da URL: caminhos longos estouram o limite do SharePoint se ficarem no meio */
+  function api(tipo, p, resto, params) {
+    return siteDe(p) + '/_api/web/GetFolderByServerRelativePath(decodedurl=@p)'.replace('Folder', tipo) + resto + "?@p='" + q(p) + "'" + (params ? '&' + params : '');
+  }
   async function getJson(url) {
     var r = await fetch(url, { headers: { Accept: 'application/json;odata=nometadata' }, credentials: 'include' });
     if (r.status === 404) return null;
@@ -107,11 +111,11 @@
   async function listar(pasta, tipo) { /* tipo: Files ou Folders */
     var k = tipo + '|' + pasta;
     if (cache[k]) return cache[k];
-    var j = await getJson(siteDe(pasta) + "/_api/web/GetFolderByServerRelativePath(decodedurl='" + q(pasta) + "')/" + tipo + '?$select=Name,ServerRelativeUrl&$top=5000');
+    var j = await getJson(api('Folder', pasta, '/' + tipo, '$select=Name,ServerRelativeUrl&$top=5000'));
     return (cache[k] = j ? j.value : null);
   }
   async function existeArquivo(p) {
-    var j = await getJson(siteDe(p) + "/_api/web/GetFileByServerRelativePath(decodedurl='" + q(p) + "')?$select=Exists");
+    var j = await getJson(api('File', p, '', '$select=Exists'));
     return !!(j && j.Exists);
   }
   var digests = {};
@@ -122,13 +126,13 @@
     return (digests[site] = (await r.json()).FormDigestValue);
   }
   async function baixar(p) {
-    var r = await fetch(siteDe(p) + "/_api/web/GetFileByServerRelativePath(decodedurl='" + q(p) + "')/$value", { credentials: 'include' });
+    var r = await fetch(api('File', p, '/$value'), { credentials: 'include' });
     if (!r.ok) throw new Error('erro ' + r.status + ' ao ler o comprovante');
     return r.arrayBuffer();
   }
   async function enviar(pasta, nome, dados) {
     var site = siteDe(pasta);
-    var url = site + "/_api/web/GetFolderByServerRelativePath(decodedurl='" + q(pasta) + "')/Files/AddUsingPath(decodedurl='" + q(nome) + "',overwrite=false)";
+    var url = api('Folder', pasta, '/Files/AddUsingPath(decodedurl=@n,overwrite=false)', "@n='" + q(nome) + "'");
     var r = await fetch(url, { method: 'POST', credentials: 'include', headers: { Accept: 'application/json;odata=nometadata', 'X-RequestDigest': await digestDe(site) }, body: dados });
     if (!r.ok) throw new Error('erro ' + r.status + ' ao copiar');
   }
@@ -142,7 +146,7 @@
     }).filter(Boolean);
   }
   async function existePasta(p) {
-    var j = await getJson(siteDe(p) + "/_api/web/GetFolderByServerRelativePath(decodedurl='" + q(p) + "')?$select=Exists");
+    var j = await getJson(api('Folder', p, '', '$select=Exists'));
     return !!(j && j.Exists);
   }
   async function acharBase() {
