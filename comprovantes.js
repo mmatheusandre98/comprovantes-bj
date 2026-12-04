@@ -13,7 +13,7 @@
   var HOST = 'rioprevidenciarjgovbr.sharepoint.com';
   var DEST_SITE = '/sites/RPPag';
   var DEST_NOME = 'Por Processo Judicial';
-  var DEST_BASE = DEST_SITE + '/Shared Documents/' + DEST_NOME; /* se nao existir, o botao procura a pasta sozinho */
+  var DEST_BASE = DEST_SITE + '/Shared Documents/Jurídico/Relatório 821/Controle/' + DEST_NOME; /* se nao existir, o botao procura a pasta sozinho */
   var PROFUNDIDADE = 3; /* niveis de subpasta olhados dentro da pasta do processo */
   if (location.hostname !== HOST) {
     alert('Abra o SharePoint RP Pag (' + HOST + '), com seu login, e clique no botão de novo.');
@@ -141,8 +141,12 @@
       try { return decodeURIComponent(new URL(p).pathname); } catch (e) { return ''; }
     }).filter(Boolean);
   }
+  async function existePasta(p) {
+    var j = await getJson(siteDe(p) + "/_api/web/GetFolderByServerRelativePath(decodedurl='" + q(p) + "')?$select=Exists");
+    return !!(j && j.Exists);
+  }
   async function acharBase() {
-    if (await listar(DEST_BASE, 'Folders')) return DEST_BASE;
+    if (await existePasta(DEST_BASE)) return DEST_BASE;
     var achados = await buscar('"' + DEST_NOME + '" IsContainer:true', DEST_SITE);
     for (var i = 0; i < achados.length; i++) if (achados[i].split('/').pop() === DEST_NOME) return achados[i];
     throw new Error('não achei a pasta "' + DEST_NOME + '" no RP Pag');
@@ -153,6 +157,7 @@
     if (pastasProc) return pastasProc;
     baseDest = await acharBase();
     var secs = ((await listar(baseDest, 'Folders')) || []).filter(function (f) { return f.Name !== 'Forms'; });
+    if (!secs.length) throw new Error('não achei as pastas das secretarias em "' + DEST_NOME + '"');
     var todas = [];
     for (var i = 0; i < secs.length; i++) {
       info('Lendo as pastas das secretarias... ' + secs[i].Name + ' (' + (i + 1) + ' de ' + secs.length + ')');
